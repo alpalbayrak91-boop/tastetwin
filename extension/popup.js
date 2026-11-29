@@ -1,5 +1,5 @@
 const STALE_MS = 90 * 1000;
-const RUNNING_STATES = ["starting", "social", "social-complete", "network", "network-complete", "retry"];
+const RUNNING_STATES = ["starting", "social", "social-complete", "network", "network-complete", "ratings", "retry"];
 
 const statusBox = document.querySelector("#status");
 const panel = document.querySelector("#progress-panel");
@@ -61,6 +61,12 @@ function render() {
   const stalled = running && ageMs > STALE_MS;
 
   if (status.state === "complete") {
+    if (status.mode === "ratings" || (!status.payload && status.text)) {
+      setPanel("idle", status.text ?? "Puan taramasi tamamlandi.", "", "");
+      setBar(100);
+      updateButtons(false);
+      return;
+    }
     const network = status.payload?.network;
     setPanel(
       "idle",
@@ -141,6 +147,9 @@ function describePhase(status) {
   if (status.phase === "following" || status.phase === "followers") {
     return status.total ? `${status.current}/${status.total} kisi` : `${status.current ?? 0} kisi`;
   }
+  if (status.phase === "ratings") {
+    return status.total ? "Puan: " + String(status.current ?? 0) + "/" + String(status.total) + " kisi" : "Puan: " + String(status.current ?? 0) + " kisi";
+  }
   if (status.phase === "retry") return "Hiz sinirinda bekleniyor";
   return "";
 }
@@ -204,9 +213,6 @@ function renderLastScan(scan) {
   lastScanBox.replaceChildren(titleEl, metaEl, countsEl);
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
-}
 
 async function cancel() {
   await chrome.storage.local.set({ scanControl: { cancelRequestedAt: new Date().toISOString(), source: "popup" } });

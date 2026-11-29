@@ -1,35 +1,35 @@
-# Chrome Web Store alanlari
+# Chrome Web Store alanlari (v0.6.4)
 
 ## Ayrintili aciklama
 
-TasteTwin Letterboxd Scanner, kendi Letterboxd profilinizde gorunen takip ve takipci agini kullanici istegiyle tarar ve ayni bilgisayarda calisan TasteTwin masaustu uygulamasina aktarir. Karsilikli takipleri, sizi takip etmeyenleri ve istege bagli iki halkali sosyal agi analiz etmeye yardim eder. Son basarili taramanin tarihini ve hesap sayilarini gosterir. Letterboxd sifresini veya kimlik dogrulama cerezlerini toplamaz.
+TasteTwin Letterboxd Scanner, kendi Letterboxd profilinizde gorunen takip/takipci agini ve secili uyelerin halka acik film puanlarini (`/<username>/films/*`) kullanici veya yerel TasteTwin uygulamasi istegiyle tarar ve yalnizca ayni bilgisayarda calisan TasteTwin masaustu uygulamasina (`http://127.0.0.1:5173`) aktarir. Karsilikli takipleri, geri takip etmeyenleri, istege bagli iki halkali sosyal agi ve zevk uyumunu yerel olarak analiz etmeye yardim eder. Son basarili taramanin tarihini ve hesap sayilarini gosterir. Letterboxd sifresini veya kimlik dogrulama cerezlerini toplamaz.
 
 ## Tek amac
 
-Kullanicinin acikca baslattigi Letterboxd takip ve takipci taramasini gerceklestirmek ve sonucu ayni bilgisayarda calisan yerel TasteTwin uygulamasina aktarmak.
+Kullanicinin acilir pencereden veya ayni bilgisayardaki yerel TasteTwin uygulamasindan baslattigi Letterboxd takip/takipci agi taramasini, halka acik film puanlari (`/<username>/films/*`) okumasini ve kullanici onayli takip dugmesi vurgulama kilavuzunu yurutup sonucu yerel TasteTwin uygulamasina aktarmak.
 
 ## activeTab gerekcesi
 
-Kullanici tarama dugmesine bastiginda yalnizca o anda acik olan Letterboxd profil sekmesine sosyal ag tarama komutu gondermek icin kullanilir.
+Kullanici acilir penceredeki `Takip + baglantili agi tara`, `Kaldigi yerden devam et` veya `Taramayi iptal et` dugmesine bastiginda yalnizca o anda acik olan Letterboxd profil sekmesine komut gondermek icin kullanilir.
 
 ## Ana makine izni gerekcesi
 
-`https://letterboxd.com/*` izni, kullanicinin baslattigi takip ve takipci sayfalarini okumak icin kullanilir. `http://127.0.0.1:5173/*` izni, tamamlanan sonucu yalnizca ayni bilgisayarda calisan TasteTwin uygulamasina aktarmak icin kullanilir.
+`https://letterboxd.com/*` izni, kullanicinin veya yerel uygulamanin baslattigi takip/takipci sayfalarini ve uyelerin halka acik film puanlari sayfalarini (`/<username>/films/*`) okumak ve profil sayfasindaki yerel takip dugmesini vurgulamak icin kullanilir. `http://127.0.0.1:5173/*` izni, tarama sonuclarini, ilerleme/kontrol noktalarini ve bekleyen yerel uygulama isteklerini (`claim-scan`, `claim-manage`, `relationship-event`, `member-films`) yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarmak ve `http://127.0.0.1:5173/` sekmesi yuklendiginde (`chrome.tabs.onUpdated`) onbellekteki son taramayi esitlemek icin kullanilir.
 
 ## storage gerekcesi
 
-Son basarili taramanin kullanici adi, tarihi, takip/takipci sayilari ve devam eden taramanin ilerlemesi yerel olarak saklanir; popup kapanip yeniden acildiginda durum kaybolmaz.
+Son basarili taramanin kullanici adi, tarihi, takip/takipci sayilari, tarama gecmisi ozeti ve devam eden taramanin ilerlemesi `chrome.storage.local` icinde saklanir; popup kapanip yeniden acildiginda veya yerel uygulama yeniden basladiginda durum korunur.
 
 ## Uzak kod kullanimi
 
-Uzaktan kod calistirilmaz. Tum JavaScript dosyalari uzanti paketinin icindedir. Ag istekleri yalnizca Letterboxd sayfalarini okumak ve JSON sonucunu yerel TasteTwin uygulamasina aktarmak icindir.
+Uzaktan kod calistirilmaz. Tum JavaScript ve CSS dosyalari uzanti paketinin icindedir (`script-src 'self'; object-src 'self'; style-src 'self'`). Ag istekleri yalnizca Letterboxd sayfalarini okumak ve JSON sonucunu yerel TasteTwin uygulamasina (`http://127.0.0.1:5173`) aktarmak icindir.
 
 ## Veri kullanimi
 
-- Kimligi belirleyebilecek bilgiler: Evet; Letterboxd kullanici adlari ve halka acik gorunen adlar.
-- Web sitesi icerigi: Evet; takip/takipci listeleri ve halka acik profil alanlari.
+- Kimligi belirleyebilecek bilgiler: Evet; yalnizca Letterboxd kullanici adlari ve halka acik gorunen adlar.
+- Web sitesi icerigi: Evet; takip/takipci listeleri, halka acik profil alanlari ve `/<username>/films/*` sayfalarindaki halka acik film basliklari, yillari, yildiz puanlari ve begeni isaretleri.
 - Web gecmisi: Hayir.
-- Kimlik dogrulama bilgileri: Hayir.
+- Kimlik dogrulama bilgileri: Hayir; sifre ve cerezler okunmaz veya aktarilmaz.
 - Konum, finans, saglik, iletisim veya reklam verisi: Hayir.
 - Veriler satilmaz, reklam icin kullanilmaz ve ucuncu taraflarla paylasilmaz.
 
@@ -43,7 +43,7 @@ Uzaktan kod calistirilmaz. Tum JavaScript dosyalari uzanti paketinin icindedir. 
 - Sinirli Kullanim sertifikasi: Isaretle
 - Dagitim: Herkese acik, ucretsiz, tum bolgeler
 
-## Film puanlari ve yerel uygulama eslesmesi (v0.6.3)
+## Film puanlari ve yerel uygulama eslesmesi (v0.6.4)
 
-- Kullanici uzanti acilir penceresinden veya yerel TasteTwin uygulamasindan (`http://127.0.0.1:5173`) acikca baslattiginda, uyelerin halka acik film puanlari (`/<username>/films/*`) de okunur ve yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarilir.
-- Yerel uygulama tarafindan olusturulan bekleyen tarama (`claim-scan`) veya takip/takipten cikma dugmesi vurgulama (`claim-manage` / `relationship-event`) istekleri yalnizca gecerli Letterboxd profil sayfalarinda kontrol edilir; `/film/*`, `/search/*`, `/settings/*` gibi sistem yollarinda hicbir ag istegi yapilmaz. Uzanti takip/takipten cikma dugmesine asla otomatik tiklamaz; son onay her zaman kullanicinin kendi tiklamasiyla gerceklesir.
+- Kullanici uzanti acilir penceresinden veya yerel TasteTwin uygulamasindan (`http://127.0.0.1:5173`) acikca baslattiginda, uyelerin halka acik film puanlari (`/<username>/films/*`) okunur ve yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarilir.
+- Yerel uygulama tarafindan olusturulan bekleyen tarama (`claim-scan`) veya takip/takipten cikma dugmesi vurgulama (`claim-manage` / `relationship-event`) istekleri yalnizca gecerli Letterboxd profil alt yollarinda (`/<username>/`, `/<username>/following/*`, `/<username>/followers/*`, `/<username>/films/*`) kontrol edilir; `/film/*`, `/search/*`, `/settings/*`, `/watchlist/*` gibi 80+ sistem yolunda ve `/<username>/film/*`, `/<username>/list/*` gibi alt sayfalarda hicbir ag istegi yapilmaz. Uzanti takip/takipten cikma dugmesine asla otomatik tiklamaz; son onay her zaman kullanicinin kendi tiklamasiyla gerceklesir.

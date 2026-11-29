@@ -1173,7 +1173,7 @@ function isoOrUndefined(value) {
 function scanFreshness(progress) {
   const updatedAt = Date.parse(progress.updatedAt ?? progress.receivedAt ?? "");
   const ageMs = Number.isFinite(updatedAt) ? Math.max(0, Date.now() - updatedAt) : undefined;
-  const running = ["starting", "social", "social-complete", "network", "network-complete", "retry"].includes(progress.state);
+  const running = ["starting", "social", "social-complete", "network", "network-complete", "ratings", "retry"].includes(progress.state);
   return {
     ageMs,
     live: running && ageMs !== undefined && ageMs <= SCAN_STALE_MS,
@@ -1230,7 +1230,7 @@ async function restoreScanState() {
       if (!normalizeHandle(handle) || !progress || typeof progress !== "object") continue;
       // A scan cannot survive an app restart, so anything that claimed to be
       // running is reported as interrupted instead of quietly looking alive.
-      const running = ["starting", "social", "social-complete", "network", "network-complete", "retry"].includes(progress.state);
+      const running = ["starting", "social", "social-complete", "network", "network-complete", "ratings", "retry"].includes(progress.state);
       scanProgressByHandle.set(handle, running ? { ...progress, state: "interrupted", code: "app-restarted" } : progress);
     }
     for (const [handle, checkpoint] of Object.entries(saved.checkpoints ?? {})) {

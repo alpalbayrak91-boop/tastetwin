@@ -2,20 +2,20 @@
 
 ## Kisa aciklama
 
-Letterboxd takip ve takipci agini kullanici istegiyle tarar ve yerel TasteTwin uygulamasina aktarir.
+Letterboxd sosyal agini ve halka acik film puanlarini kullanici istegiyle tarayip yerel TasteTwin'e aktarir.
 
 ## Ayrintili aciklama
 
-TasteTwin Letterboxd Scanner, kendi Letterboxd profilinizde gorunen sosyal agi yerel TasteTwin uygulamasina aktaran yardimci uzantidir.
+TasteTwin Letterboxd Scanner, kendi Letterboxd profilinizde gorunen sosyal agi ve secili uyelerin halka acik film puanlarini (`/<username>/films/*`) ayni bilgisayardaki yerel TasteTwin uygulamasina (`http://127.0.0.1:5173`) aktaran yardimci uzantidir.
 
 - Takip ettiklerinizi ve takipcilerinizi sayfalar boyunca tarar.
-- Karsilikli takipleri ve geri takip etmeyenleri TasteTwin'de analiz etmenizi saglar.
-- Istege bagli iki halkali sosyal ag taramasi yapar.
-- Son basarili taramanin tarihini ve hesap sayilarini gosterir.
-- Letterboxd sifrenizi veya kimlik dogrulama cerezlerinizi toplamaz.
-- Sonuclari yalnizca ayni bilgisayarda calisan TasteTwin'e aktarir.
+- Karsilikli takipleri ve geri takip etmeyenleri yerel TasteTwin uygulamasinda analiz etmenizi saglar.
+- Istege bagli iki halkali sosyal ag taramasi ve kullanici istegiyle halka acik film puani (`/<username>/films/*`) okumasi yapar.
+- Yerel TasteTwin uygulamasindan acilan profil sayfalarinda takip/takipten cikma dugmesini yalnizca vurgular; son tiklama her zaman kullaniciya aittir.
+- Son basarili taramanin tarihini, ilerleme durumunu ve hesap sayilarini gosterir.
+- Letterboxd sifrenizi veya kimlik dogrulama cerezlerinizi toplamaz; sonuclari yalnizca bu bilgisayardaki TasteTwin uygulamasina aktarir.
 
-Uzanti tek basina film eslestirmesi yapmaz. Film arsivi ve zevk analizi TasteTwin masaustu uygulamasinda gerceklesir.
+Uzanti tek basina uzak sunucu calistirmaz; sosyal ag ve film zevki analizi yerel TasteTwin masaustu uygulamasinda gerceklesir.
 
 ## Kategori
 
@@ -37,7 +37,8 @@ https://github.com/alpalbayrak91-boop/tastetwin
 
 https://github.com/alpalbayrak91-boop/tastetwin/issues
 
-## v0.6.3 Guncellemesi
+## v0.6.4 Guncellemesi
 
-- Kullanici istegiyle uyelerin halka acik film puanlarini (`/<username>/films/*`) okuyarak yerel TasteTwin zevk eslestirmesine aktarir.
-- Yerel TasteTwin uygulamasindan acilan profil sayfalarinda bekleyen tarama veya takip dugmesi vurgulama kilavuzunu yalnizca gecerli profil yollarinda calistirir.
+- Film puanlari (`ratings`) tarama durumu uzanti acilir penceresi, arka plan servis iscisi ve yerel sunucu (`server.mjs`) arasinda tam esitlendi.
+- 80+ Letterboxd sistem yolu ve profil disi alt yol korumasi (`ALLOWED_PROFILE_SUBROUTES`) ile gereksiz yerel el sikisma istekleri onlendi.
+- Gizlilik politikasi (`PRIVACY.md`) ve Chrome Web Store beyan metinleri tum yerel uc noktalar (`claim-scan`, `claim-manage`, `relationship-event`) ve `tabs.onUpdated` son tarama esitlemesiyle birebir uyumlu hale getirildi.

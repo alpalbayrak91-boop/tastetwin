@@ -610,21 +610,21 @@ function parseMembers(documentPage) {
     .filter(Boolean);
 }
 
-const RESERVED_LETTERBOXD_SEGMENTS = new Set([
-  "about", "activity", "actor", "actors", "ajax", "apps", "browse", "cast",
-  "cinematography", "composer", "countries", "crew", "director", "directors",
-  "edit", "editor", "film", "films", "genre", "genres", "help", "invitations",
-  "journal", "legal", "list", "lists", "login", "logout", "member", "members",
-  "messages", "news", "notifications", "patron", "people", "pro", "producer",
-  "producers", "review", "reviews", "search", "settings", "sign-in", "signin",
-  "signup", "studio", "studios", "tag", "tags", "user", "welcome", "writer",
-  "writers", "year", "years"
-]);
+const RESERVED_LETTERBOXD_SEGMENTS = new Set(["2024", "2025", "2026", "about", "activity", "actor", "actors", "ajax", "api", "apps", "browse", "cast", "cinematography", "composer", "contact", "countries", "create-account", "crew", "crew-picks", "diary", "director", "directors", "edit", "editor", "festivals", "film", "films", "followers", "following", "genre", "genres", "help", "hq", "invitations", "journal", "legal", "likes", "list", "lists", "login", "logout", "member", "members", "messages", "network", "news", "notifications", "oscars", "patron", "people", "podcast", "press", "privacy", "pro", "producer", "producers", "review", "reviews", "search", "settings", "showdown", "sign-in", "signin", "signup", "sitemap", "store", "studio", "studios", "tag", "tags", "terms", "user", "watchlist", "welcome", "writer", "writers", "year", "year-in-review", "years"]);
+
+const ALLOWED_PROFILE_SUBROUTES = new Set(["following", "followers", "films"]);
+
+function isProfileRoute(pathname) {
+  const segments = String(pathname ?? "").split("/").filter(Boolean);
+  const handle = segments[0]?.toLowerCase();
+  if (!handle || RESERVED_LETTERBOXD_SEGMENTS.has(handle)) return "";
+  if (!/^[a-z0-9_-]{2,32}$/.test(handle)) return "";
+  if (segments.length > 1 && !ALLOWED_PROFILE_SUBROUTES.has(segments[1].toLowerCase())) return "";
+  return handle;
+}
 
 function currentHandle() {
-  const handle = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
-  if (!handle || RESERVED_LETTERBOXD_SEGMENTS.has(handle)) return "";
-  return /^[a-z0-9_-]{2,32}$/.test(handle) ? handle : "";
+  return isProfileRoute(location.pathname);
 }
 
 function sharePercent(base, span, current, total) {

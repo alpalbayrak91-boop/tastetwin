@@ -147,7 +147,7 @@ async function markStaleScanInterrupted() {
 }
 
 function isRunningState(state) {
-  return ["starting", "social", "social-complete", "network", "network-complete", "retry"].includes(state);
+  return ["starting", "social", "social-complete", "network", "network-complete", "ratings", "retry"].includes(state);
 }
 
 function summarizeCheckpoint(checkpoint) {
