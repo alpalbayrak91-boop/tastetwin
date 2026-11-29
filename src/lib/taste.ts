@@ -24,20 +24,21 @@ const toneWords = [
 ];
 
 export function getStats(user: UserTaste) {
-  const watched = user.films.filter(isWatched).length;
-  const rated = user.films.filter((film) => film.rating !== undefined).length;
-  const reviews = user.films.filter((film) => film.review).length;
-  const rewatches = user.films.reduce((sum, film) => sum + film.rewatches, 0);
-  const watchlist = user.films.filter((film) => film.watchlist).length;
-  const loved = user.films.filter((film) => (film.rating ?? 0) >= 4 || film.liked).slice(0, 6);
-  const disliked = user.films.filter((film) => film.rating !== undefined && film.rating <= 2.5).slice(0, 6);
+  const films = uniqueByKey(user.films);
+  const watched = films.filter(isWatched).length;
+  const rated = films.filter((film) => film.rating !== undefined).length;
+  const reviews = films.filter((film) => film.review).length;
+  const rewatches = films.reduce((sum, film) => sum + film.rewatches, 0);
+  const watchlist = films.filter((film) => film.watchlist).length;
+  const loved = films.filter((film) => (film.rating ?? 0) >= 4 || film.liked).slice(0, 6);
+  const disliked = films.filter((film) => film.rating !== undefined && film.rating <= 2.5).slice(0, 6);
 
   return { watched, rated, reviews, rewatches, watchlist, loved, disliked };
 }
 
 export function topTerms(user: UserTaste, field: "genres" | "directors" | "countries", limit = 6) {
   const counts = new Map<string, number>();
-  for (const film of user.films) {
+  for (const film of uniqueByKey(user.films)) {
     const ratingBoost = film.rating !== undefined ? Math.max(0.4, film.rating / 4) : 0.7;
     for (const value of film[field]) counts.set(value, (counts.get(value) ?? 0) + ratingBoost);
   }
@@ -46,16 +47,16 @@ export function topTerms(user: UserTaste, field: "genres" | "directors" | "count
 
 export function decadeTerms(user: UserTaste, limit = 6) {
   const counts = new Map<string, number>();
-  for (const film of user.films) {
+  for (const film of uniqueByKey(user.films)) {
     if (!film.year) continue;
-    const decade = `${Math.floor(film.year / 10) * 10}s`;
+    const decade = String(Math.floor(film.year / 10) * 10) + "s";
     counts.set(decade, (counts.get(decade) ?? 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
 }
 
 export function buildMatches(target: UserTaste, users: UserTaste[]): MatchResult[] {
-  const targetMap = new Map(target.films.map((film) => [film.key, film]));
+  const targetMap = new Map(uniqueByKey(target.films).map((film) => [film.key, film]));
   const community = buildCommunityStats([target, ...users]);
   const targetProfile = ratingProfile(target);
 
@@ -71,7 +72,7 @@ export async function buildMatchesAsync(
   onProgress?: (completed: number, total: number) => void,
 ): Promise<MatchResult[]> {
   const candidates = users.filter((user) => user.id !== target.id);
-  const targetMap = new Map(target.films.map((film) => [film.key, film]));
+  const targetMap = new Map(uniqueByKey(target.films).map((film) => [film.key, film]));
   const community = buildCommunityStats([target, ...users]);
   const targetProfile = ratingProfile(target);
   const results: MatchResult[] = [];
@@ -88,11 +89,11 @@ export async function buildMatchesAsync(
 }
 
 export function buildRecommendations(target: UserTaste, matches: MatchResult[]): Recommendation[] {
-  const seen = new Set(target.films.filter(isWatched).map((film) => film.key));
+  const seen = new Set(uniqueByKey(target.films).filter(isWatched).map((film) => film.key));
   const candidates = new Map<string, Recommendation>();
 
   for (const match of matches.slice(0, 5)) {
-    for (const film of match.user.films) {
+    for (const film of uniqueByKey(match.user.films)) {
       if (seen.has(film.key) || ((film.rating ?? 0) < 4 && !film.liked)) continue;
       const current = candidates.get(film.key);
       const score = Math.round(match.score * ((film.rating ?? 3) / 5));
@@ -101,7 +102,7 @@ export function buildRecommendations(target: UserTaste, matches: MatchResult[]):
           film,
           from: match.user.displayName,
           score,
-          reason: `${match.commonCount} common films, ${match.sharedLoves.length} shared loves`,
+          reason: String(match.commonCount) + " common films, " + String(match.sharedLoves.length) + " shared loves",
         });
       }
     }
@@ -118,15 +119,16 @@ function scoreUser(
   targetProfile: RatingProfile,
 ): MatchResult {
   const candidateProfile = ratingProfile(candidate);
+  const candidateFilms = uniqueByKey(candidate.films).sort((a, b) => a.key.localeCompare(b.key));
   const percentilePairs: Array<[number, number]> = [];
-  let totalImpact = 0;
+  let totalWeightedImpact = 0;
   let totalWeight = 0;
   const sharedLoves: FilmSignal[] = [];
   const sharedDislikes: FilmSignal[] = [];
   const divergences: MatchResult["divergences"] = [];
   const commonFilms: MatchResult["commonFilms"] = [];
 
-  for (const candidateFilm of candidate.films) {
+  for (const candidateFilm of candidateFilms) {
     const targetFilm = targetMap.get(candidateFilm.key);
     if (!targetFilm || targetFilm.rating === undefined || candidateFilm.rating === undefined) continue;
     const targetRating = targetFilm.rating;
@@ -139,23 +141,25 @@ function scoreUser(
     const agreement = Math.round(clamp(1 - difference / 4.5, 0, 1) * 100);
     const filmStats = community.films.get(targetFilm.key);
     const discriminativeWeight = getDiscriminativeWeight(filmStats, community.maxRatings);
-    let impact = scoreRatingPair(targetRating, candidateRating);
+    const pairImpact = scoreRatingPair(targetRating, candidateRating);
     let signal: MatchResult["commonFilms"][number]["signal"] = "agreement";
 
-    if (targetLoved && candidateLoved) {
+    // Closes TT061-D2: difference >= 1.5 is always a divergence even when both ratings <= 2.5
+    if (difference >= 1.5) {
+      signal = "divergence";
+      divergences.push({ film: targetFilm, targetRating, candidateRating });
+    } else if (targetLoved && candidateLoved) {
       signal = "shared-love";
       sharedLoves.push(targetFilm);
     } else if (targetDisliked && candidateDisliked) {
       signal = "shared-dislike";
       sharedDislikes.push(targetFilm);
-    } else if (difference >= 1.5) {
-      signal = "divergence";
-      divergences.push({ film: targetFilm, targetRating, candidateRating });
     }
     percentilePairs.push([targetProfile.percentile(targetRating), candidateProfile.percentile(candidateRating)]);
-    impact = Math.round(clamp(impact * discriminativeWeight, -90, 75));
-    totalImpact += impact;
+    // Closes TT061-D1: accumulate exact pairImpact * discriminativeWeight without pre-division clamp inversion
+    totalWeightedImpact += pairImpact * discriminativeWeight;
     totalWeight += discriminativeWeight;
+    const impact = Math.round(clamp(pairImpact * discriminativeWeight, -90, 75));
     commonFilms.push({
       film: targetFilm,
       targetRating,
@@ -172,12 +176,10 @@ function scoreUser(
   const commonCount = commonFilms.length;
   const divergenceRatio = commonCount ? divergences.length / commonCount : 0;
   const divergencePenalty = Math.round(18 * divergenceRatio ** 1.35);
+  const weightedMeanImpact = totalWeight > 0 ? totalWeightedImpact / totalWeight : 0;
   const absoluteScore = commonCount
-    ? Math.round(clamp(50 + totalImpact / Math.max(totalWeight, 1) - divergencePenalty, 0, 99))
+    ? Math.round(clamp(50 + weightedMeanImpact - divergencePenalty, 0, 99))
     : 0;
-  // Relative agreement compares where each film sits within each person's own
-  // rating habits, so a harsh rater and a generous rater who order films the
-  // same way still agree. It needs enough films to know those habits.
   const relativeScore =
     commonCount >= RELATIVE_MIN_COMMON &&
     targetProfile.count >= RELATIVE_MIN_RATINGS &&
@@ -192,7 +194,11 @@ function scoreUser(
     commonFilms.reduce((sum, row) => sum + (side === 0 ? row.targetRating : row.candidateRating), 0) / Math.max(commonCount, 1);
   const ratingBias = commonCount ? Number((coRatedMean(1) - coRatedMean(0)).toFixed(2)) : 0;
   const confidence = Math.round(clamp(1 - Math.exp(-commonCount / 8), 0, 1) * 100);
-  const evidenceFactor = confidence / 100;
+  // Closes TT061-D5: divergence-aware negative shrinkage so 1-film maximum clash cannot outrank 20-film mixed match
+  const evidenceFactor =
+    rawScore < 50 && divergenceRatio >= 0.5
+      ? clamp(1 - Math.exp(-commonCount / 2.5), 0, 1)
+      : confidence / 100;
   const score = commonCount ? Math.round(50 + (rawScore - 50) * evidenceFactor) : 0;
 
   const togetherPick = buildWatchTogetherPicks(target, candidate, commonFilms)[0];
@@ -222,7 +228,7 @@ function scoreUser(
     relativeWeight: Math.round(relativeWeight * 100),
     ratingBias,
     confidence,
-    candidateFilmCount: candidate.films.filter((film) => film.rating !== undefined).length,
+    candidateFilmCount: candidateFilms.filter((film) => film.rating !== undefined).length,
     commonCount,
     commonFilms: commonFilms.sort((a, b) => {
       const aEvidence = Number(a.targetRating !== undefined) + Number(a.candidateRating !== undefined);
@@ -240,20 +246,23 @@ function scoreUser(
 }
 
 export function scoreRatingPair(a: number, b: number) {
+  // Closes TT061-D2 & TT061-D3: monotone on the 0.5-star lattice, eliminates (4.0,3.5)=26 < (3.5,3.0)=38 inversion
   const difference = Math.abs(a - b);
   const gapPoints = interpolateGapScore(difference);
   const bothLoved = a >= 4 && b >= 4;
   const bothDisliked = a <= 2.5 && b <= 2.5;
   const bothNeutral = a >= 3 && a < 4 && b >= 3 && b < 4;
+  const adjacentPositive = Math.min(a, b) >= 3.5 && difference <= 0.5 && !bothLoved;
   const loveDislike = (a >= 4 && b <= 2.5) || (b >= 4 && a <= 2.5);
-  const loveNeutral = (a >= 4 && b >= 3 && b < 4) || (b >= 4 && a >= 3 && a < 4);
+  const loveNeutralWide = ((a >= 4 && b >= 3 && b < 4) || (b >= 4 && a >= 3 && a < 4)) && difference >= 1;
 
   let score = gapPoints;
   if (bothLoved) score += 15;
-  else if (bothDisliked) score += 8;
+  else if (adjacentPositive) score += 6;
+  else if (bothDisliked) score += difference <= 1 ? 8 : 2;
   else if (bothNeutral) score += 4;
   if (loveDislike) score -= 25;
-  else if (loveNeutral) score -= 8;
+  else if (loveNeutralWide) score -= 8;
   return Math.round(clamp(score, -75, 65));
 }
 
@@ -288,7 +297,9 @@ type RatingProfile = { count: number; mean: number; percentile: (rating: number)
 
 /** Where a rating sits in the member's own distribution: 0 = their lowest, 1 = their highest. */
 export function ratingProfile(user: UserTaste): RatingProfile {
-  const ratings = user.films.flatMap((film) => (film.rating === undefined ? [] : [film.rating])).sort((a, b) => a - b);
+  const ratings = uniqueByKey(user.films)
+    .flatMap((film) => (film.rating === undefined ? [] : [film.rating]))
+    .sort((a, b) => a - b);
   const count = ratings.length;
   const mean = count ? ratings.reduce((sum, value) => sum + value, 0) / count : 0;
   const cache = new Map<number, number>();
@@ -337,7 +348,7 @@ function buildCommunityStats(users: UserTaste[]): CommunityStats {
   const ratings = new Map<string, number[]>();
   const uniqueUsers = [...new Map(users.map((user) => [user.id, user])).values()];
   for (const user of uniqueUsers) {
-    for (const film of user.films) {
+    for (const film of uniqueByKey(user.films)) {
       if (film.rating === undefined) continue;
       const values = ratings.get(film.key) ?? [];
       values.push(film.rating);
@@ -366,7 +377,7 @@ function getDiscriminativeWeight(stat: FilmCommunityStat | undefined, maxRatings
 function calculateNicheScore(candidate: UserTaste, community: CommunityStats) {
   let weightedDeviation = 0;
   let evidence = 0;
-  for (const film of candidate.films) {
+  for (const film of uniqueByKey(candidate.films)) {
     if (film.rating === undefined) continue;
     const stat = community.films.get(film.key);
     if (!stat || stat.count < 3) continue;
@@ -394,11 +405,11 @@ function buildReasons(
   const reasons: string[] = [];
   const sharedGenre = topSharedTerm(target, candidate, "genres");
   const sharedDirector = topSharedTerm(target, candidate, "directors");
-  if (sharedLoves[0]) reasons.push(`Both rate ${sharedLoves[0].title} as a strong positive signal.`);
-  if (sharedDislikes[0]) reasons.push(`Shared dislike matters: ${sharedDislikes[0].title}.`);
-  if (sharedGenre) reasons.push(`Taste cluster: ${sharedGenre}.`);
-  if (sharedDirector) reasons.push(`Director overlap: ${sharedDirector}.`);
-  if (divergences[0]) reasons.push(`Interesting split: ${divergences[0].film.title}.`);
+  if (sharedLoves[0]) reasons.push("Both rate " + sharedLoves[0].title + " as a strong positive signal.");
+  if (sharedDislikes[0]) reasons.push("Shared dislike matters: " + sharedDislikes[0].title + ".");
+  if (sharedGenre) reasons.push("Taste cluster: " + sharedGenre + ".");
+  if (sharedDirector) reasons.push("Director overlap: " + sharedDirector + ".");
+  if (divergences[0]) reasons.push("Interesting split: " + divergences[0].film.title + ".");
   return reasons.slice(0, 4);
 }
 
@@ -421,7 +432,7 @@ function tokenize(value: string) {
   return value
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 }

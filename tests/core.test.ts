@@ -225,9 +225,9 @@ test("follower history CSV is newest first and neutralizes spreadsheet formulas"
 
 test("relative rank agreement treats a harsh rater who orders films the same way as a match", () => {
   const ratings = [5, 4.5, 4.5, 4, 4, 3.5, 3.5, 3, 3, 2.5, 2, 1.5];
-  const owner = user("owner", ratings.map((rating, index) => film(`f${index}`, { rating })));
-  const harsh = user("harsh", ratings.map((rating, index) => film(`f${index}`, { rating: Math.max(0.5, rating - 1.5) })));
-  const shuffled = user("shuffled", ratings.map((_, index) => film(`f${index}`, { rating: Math.max(0.5, ratings[(index * 5) % ratings.length] - 1.5) })));
+  const owner = user("owner", ratings.map((rating, index) => film("f" + String(index), { rating })));
+  const harsh = user("harsh", ratings.map((rating, index) => film("f" + String(index), { rating: Math.max(0.5, rating - 1.5) })));
+  const shuffled = user("shuffled", ratings.map((_, index) => film("f" + String(index), { rating: Math.max(0.5, ratings[(index * 5) % ratings.length] - 1.5) })));
   const [harshMatch] = buildMatches(owner, [harsh]);
   const [shuffledMatch] = buildMatches(owner, [shuffled]);
   assert.ok(harshMatch.relativeScore! >= 95, "same ordering on a lower scale is near-perfect rank agreement");
@@ -327,5 +327,71 @@ test("film-based people search separates lovers, haters and unknown", () => {
   const results = findPeopleByFilms(people, [{ key: "a", condition: "rated" }], defaultFilmPeopleOptions);
   const csv = filmPeopleCsv(results, [{ key: "a", condition: "rated" }], new Map(catalog.map((e) => [e.key, e])), "en").trim().split("\r\n");
   assert.equal(csv.length, 4);
-  assert.match(csv[1], /"lover".*"5"$/);
+  assert.ok(csv[1].includes(""lover"") && csv[1].endsWith(""5""));
+});
+
+test("TT061-D1..D5 v0.6.2 scoring invariants and symmetry", async () => {
+  const mkFilm = (key: string, rating: number) => ({
+    key, title: key, year: 2024, rating, liked: rating >= 4.5, watchlist: false,
+    watched: true, watchedDates: [], rewatches: 0, review: "",
+    genres: [], directors: [], countries: [], tags: []
+  });
+  const mkUser = (id: string, films: ReturnType<typeof mkFilm>[]) => ({
+    id, displayName: id, source: "demo" as const, bio: "", favoriteGenres: [], films
+  });
+
+  // D1: Rare/divisive shared 5-star film preserves full 60.0 weighted impact (absoluteScore = 99)
+  const rareTarget = mkUser("alp", [mkFilm("rare-2024", 5.0), mkFilm("pop-1", 4.0), mkFilm("pop-2", 4.0)]);
+  const rareCand = mkUser("cand", [mkFilm("rare-2024", 5.0)]);
+  const divPeer1 = mkUser("p1", [mkFilm("pop-1", 4.0), mkFilm("pop-2", 4.0)]);
+  const divPeer2 = mkUser("p2", [mkFilm("pop-1", 4.0), mkFilm("pop-2", 4.0), mkFilm("rare-2024", 0.5)]);
+  const rareMatches = buildMatches(rareTarget, [rareCand, divPeer1, divPeer2]);
+  const rareRes = rareMatches.find((m) => m.user.id === "cand")!;
+  assert.equal(rareRes.sharedLoves.length, 1);
+  assert.equal(rareRes.absoluteScore, 99);
+
+  // D2: (2.5, 0.5) 2.0-star gap is classified as divergence, not sharedDislike
+  const d2A = mkUser("a", [mkFilm("f-2020", 2.5)]);
+  const d2B = mkUser("b", [mkFilm("f-2020", 0.5)]);
+  const [d2Res] = buildMatches(d2A, [d2B]);
+  assert.equal(d2Res.divergences.length, 1);
+  assert.equal(d2Res.sharedDislikes.length, 0);
+  assert.equal(d2Res.divergencePenalty, 18);
+
+  // D3: 0.5-star lattice monotonicity and baseline inequalities
+  assert.ok(scoreRatingPair(4.0, 3.5) > scoreRatingPair(3.5, 3.0));
+  assert.ok(scoreRatingPair(2, 4) < scoreRatingPair(3, 5));
+  assert.ok(scoreRatingPair(3, 5) < scoreRatingPair(0.5, 2.5));
+  const stars = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+  for (const a of stars) {
+    for (let i = 0; i < stars.length; i++) {
+      for (let j = i + 1; j < stars.length; j++) {
+        const b1 = stars[i], b2 = stars[j];
+        if (b1 >= a) {
+          assert.ok(scoreRatingPair(a, b1) >= scoreRatingPair(a, b2));
+        }
+        if (b2 <= a) {
+          assert.ok(scoreRatingPair(a, b2) >= scoreRatingPair(a, b1));
+        }
+      }
+    }
+  }
+
+  // D4: Duplicate diary/rewatch keys deduplicated and buildMatches(A,[B]) === buildMatches(B,[A])
+  const dupA = mkUser("dupA", [mkFilm("f1-2020", 5.0), mkFilm("f1-2020", 5.0), mkFilm("f2-2021", 1.0)]);
+  const dupB = mkUser("dupB", [mkFilm("f1-2020", 5.0), mkFilm("f2-2021", 5.0)]);
+  const [ab] = buildMatches(dupA, [dupB]);
+  const [ba] = buildMatches(dupB, [dupA]);
+  assert.equal(ab.commonCount, 2);
+  assert.equal(ab.score, ba.score);
+
+  // D5: 1-film maximum clash (5.0 vs 0.5) ranks strictly below 20-film mixed profile
+  const t20 = mkUser("t20", Array.from({ length: 20 }, (_, i) => mkFilm("m-" + String(i), 4.0)));
+  const c1Clash = mkUser("c1", [mkFilm("m-0", 0.5)]);
+  const c20Mix = mkUser("c20", Array.from({ length: 20 }, (_, i) => mkFilm("m-" + String(i), i < 12 ? 3.0 : 2.0)));
+  const mSync = buildMatches(t20, [c1Clash, c20Mix]);
+  const mAsync = await buildMatchesAsync(t20, [c1Clash, c20Mix]);
+  assert.equal(mSync[0].user.id, "c20");
+  assert.ok(mSync[0].score > mSync[1].score);
+  assert.deepEqual(mAsync, mSync);
 });

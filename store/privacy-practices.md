@@ -2,18 +2,18 @@
 
 ## Single purpose
 
-User-initiated scanning of the current member's visible Letterboxd following/follower graph and transfer of that result to the TasteTwin application running locally on the same computer.
+User-initiated scanning of the current member's visible Letterboxd following/follower graph and members' public film ratings pages (`/<username>/films/*`), transferring that result to the TasteTwin application running locally on the same computer.
 
 ## Permission justifications
 
 - `activeTab`: Sends the explicit scan command to the active Letterboxd profile tab after the user clicks a scan button.
 - `storage`: Stores only the last scan result, timestamp, and progress so interrupted popup sessions can resume displaying status.
-- `https://letterboxd.com/*`: Reads follower/following pages needed for the user-requested social graph scan.
+- `https://letterboxd.com/*`: Reads follower/following pages and public film ratings grid pages (`/<username>/films/*`) needed for the user-requested social graph and taste-matching scan.
 - `http://127.0.0.1:5173/*`: Transfers the completed scan to the TasteTwin application on the same computer.
 
 ## Data disclosures
 
-- Website content: Yes. Letterboxd usernames, public display names, avatars, and following/follower relationships visible to the signed-in user.
+- Website content: Yes. Letterboxd usernames, public display names, avatars, following/follower relationships, and public film titles, years, slugs, star ratings, and liked flags on `/<username>/films/*` pages visible to the user.
 - Web history: No.
 - Authentication information: No. Passwords and authentication cookies are not read or transferred.
 - Personally identifiable information: Usernames and public display names only, used for the extension's stated purpose.
