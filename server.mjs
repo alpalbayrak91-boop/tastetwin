@@ -1069,8 +1069,13 @@ function parseTitle(value) {
   };
 }
 
+function bundledExtensionZipPath() {
+  const distZip = path.join(distDir, "tastetwin-extension.zip");
+  return existsSync(distZip) ? distZip : path.join(__dirname, "public", "tastetwin-extension.zip");
+}
+
 async function extractBundledExtension() {
-  const zip = await JSZip.loadAsync(await readFile(path.join(distDir, "tastetwin-extension.zip")));
+  const zip = await JSZip.loadAsync(await readFile(bundledExtensionZipPath()));
   await mkdir(preparedExtensionDir, { recursive: true });
   for (const entry of Object.values(zip.files)) {
     if (entry.dir) continue;
@@ -1093,7 +1098,7 @@ async function extractBundledExtension() {
 async function refreshPreparedExtension() {
   try {
     const installed = JSON.parse(await readFile(path.join(preparedExtensionDir, "manifest.json"), "utf8"));
-    const zip = await JSZip.loadAsync(await readFile(path.join(distDir, "tastetwin-extension.zip")));
+    const zip = await JSZip.loadAsync(await readFile(bundledExtensionZipPath()));
     const bundled = JSON.parse(await zip.file("manifest.json").async("string"));
     if (installed.version !== bundled.version) await extractBundledExtension();
   } catch {
