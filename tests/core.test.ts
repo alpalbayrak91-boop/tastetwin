@@ -327,7 +327,7 @@ test("film-based people search separates lovers, haters and unknown", () => {
   const results = findPeopleByFilms(people, [{ key: "a", condition: "rated" }], defaultFilmPeopleOptions);
   const csv = filmPeopleCsv(results, [{ key: "a", condition: "rated" }], new Map(catalog.map((e) => [e.key, e])), "en").trim().split("\r\n");
   assert.equal(csv.length, 4);
-  assert.ok(csv[1].includes(""lover"") && csv[1].endsWith(""5""));
+  assert.ok(csv[1].includes('"lover"') && csv[1].endsWith('"5"'));
 });
 
 test("TT061-D1..D5 v0.6.2 scoring invariants and symmetry", async () => {
