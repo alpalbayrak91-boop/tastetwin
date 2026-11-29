@@ -27,7 +27,7 @@ Uzaktan kod calistirilmaz. Tum JavaScript ve CSS dosyalari uzanti paketinin icin
 ## Veri kullanimi
 
 - Kimligi belirleyebilecek bilgiler: Evet; yalnizca Letterboxd kullanici adlari ve halka acik gorunen adlar.
-- Web sitesi icerigi: Evet; takip/takipci listeleri, halka acik profil alanlari ve `/<username>/films/*` sayfalarindaki halka acik film basliklari, yillari, yildiz puanlari ve begeni isaretleri.
+- Web sitesi icerigi: Evet; takip/takipci listeleri, halka acik gorunen adlar, halka acik profil gorseli adresleri (avatarUrl) ve `/<username>/films/*` sayfalarindaki halka acik film basliklari, kisa adlari (slug), yillari, yildiz puanlari ve begeni isaretleri.
 - Web gecmisi: Hayir.
 - Kimlik dogrulama bilgileri: Hayir; sifre ve cerezler okunmaz veya aktarilmaz.
 - Konum, finans, saglik, iletisim veya reklam verisi: Hayir.

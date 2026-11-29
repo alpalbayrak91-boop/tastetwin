@@ -109,12 +109,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void markStaleScanInterrupted();
-  void resendLastScan();
+  void markStaleScanInterrupted().catch(() => {});
+  void resendLastScan().catch(() => {});
 });
 chrome.runtime.onInstalled.addListener(() => {
-  void markStaleScanInterrupted();
-  void resendLastScan();
+  void markStaleScanInterrupted().catch(() => {});
+  void resendLastScan().catch(() => {});
 });
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete" && tab?.url?.startsWith(APP_ORIGIN + "/")) {
