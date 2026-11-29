@@ -17,7 +17,7 @@ User-initiated scanning of the current member's visible Letterboxd following/fol
 - Web history: No.
 - Authentication information: No. Passwords and authentication cookies are not read or transferred.
 - Personally identifiable information: Usernames and public display names only, used for the extension's stated purpose.
-- User activity: The extension acts only after a scan button is clicked and does not run analytics or advertising tracking.
+- User activity: The extension runs only when the user clicks a scan button in the popup or opens a Letterboxd member profile from a pending scan/follow-highlight request initiated by the user in the local TasteTwin app (`http://127.0.0.1:5173`). Non-profile Letterboxd system routes (`/film/*`, `/search/*`, `/settings/*`, etc.) are ignored. Follow/unfollow actions always require the user's manual click on Letterboxd's native control. No analytics or advertising tracking is performed.
 
 ## Limited use certification
 

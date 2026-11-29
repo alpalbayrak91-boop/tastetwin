@@ -195,7 +195,13 @@ function renderLastScan(scan) {
     ? ` | ag: ${scan.network.nodes} hesap, ${scan.network.candidateCount ?? scan.network.candidates?.length ?? 0} aday`
     : " | ag henuz taranmadi";
   const age = timestamp ? ` (${formatAge(Date.now() - Date.parse(timestamp))} once)` : "";
-  lastScanBox.innerHTML = `<strong>Son basarili tarama</strong><span>@${escapeHtml(scan.handle)} | ${date}${age}</span><span>${following} takip | ${followers} takipci${network}</span>`;
+  const titleEl = document.createElement("strong");
+  titleEl.textContent = "Son basarili tarama";
+  const metaEl = document.createElement("span");
+  metaEl.textContent = "@" + String(scan.handle) + " | " + String(date) + String(age);
+  const countsEl = document.createElement("span");
+  countsEl.textContent = String(following) + " takip | " + String(followers) + " takipci" + String(network);
+  lastScanBox.replaceChildren(titleEl, metaEl, countsEl);
 }
 
 function escapeHtml(value) {

@@ -33,3 +33,7 @@ Removing the extension clears extension-local scan status and cached scan result
 ## Changes
 
 This policy must be updated before TasteTwin adds remote accounts, cloud storage, analytics, advertising, or any new data-sharing behavior.
+
+## Local-app handoff and follow/unfollow guide (v0.6.3)
+
+When the user initiates a scan or follow/unfollow highlight action from the local TasteTwin desktop app (`http://127.0.0.1:5173`) and opens a valid Letterboxd member profile page, the extension checks that pending local-app request (`claim-scan` / `claim-manage`) exclusively on non-reserved Letterboxd profile routes. For follow/unfollow actions, the extension only highlights Letterboxd's native button and records the confirmation (`relationship-event`) after the user clicks it manually; it never clicks follow/unfollow automatically.

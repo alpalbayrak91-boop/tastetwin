@@ -42,3 +42,8 @@ Uzaktan kod calistirilmaz. Tum JavaScript dosyalari uzanti paketinin icindedir. 
 - Destek: https://github.com/alpalbayrak91-boop/tastetwin/issues
 - Sinirli Kullanim sertifikasi: Isaretle
 - Dagitim: Herkese acik, ucretsiz, tum bolgeler
+
+## Film puanlari ve yerel uygulama eslesmesi (v0.6.3)
+
+- Kullanici uzanti acilir penceresinden veya yerel TasteTwin uygulamasindan (`http://127.0.0.1:5173`) acikca baslattiginda, uyelerin halka acik film puanlari (`/<username>/films/*`) de okunur ve yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarilir.
+- Yerel uygulama tarafindan olusturulan bekleyen tarama (`claim-scan`) veya takip/takipten cikma dugmesi vurgulama (`claim-manage` / `relationship-event`) istekleri yalnizca gecerli Letterboxd profil sayfalarinda kontrol edilir; `/film/*`, `/search/*`, `/settings/*` gibi sistem yollarinda hicbir ag istegi yapilmaz. Uzanti takip/takipten cikma dugmesine asla otomatik tiklamaz; son onay her zaman kullanicinin kendi tiklamasiyla gerceklesir.

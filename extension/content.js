@@ -610,9 +610,21 @@ function parseMembers(documentPage) {
     .filter(Boolean);
 }
 
+const RESERVED_LETTERBOXD_SEGMENTS = new Set([
+  "about", "activity", "actor", "actors", "ajax", "apps", "browse", "cast",
+  "cinematography", "composer", "countries", "crew", "director", "directors",
+  "edit", "editor", "film", "films", "genre", "genres", "help", "invitations",
+  "journal", "legal", "list", "lists", "login", "logout", "member", "members",
+  "messages", "news", "notifications", "patron", "people", "pro", "producer",
+  "producers", "review", "reviews", "search", "settings", "sign-in", "signin",
+  "signup", "studio", "studios", "tag", "tags", "user", "welcome", "writer",
+  "writers", "year", "years"
+]);
+
 function currentHandle() {
   const handle = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
-  return /^[a-z0-9_-]{2,32}$/.test(handle ?? "") ? handle : "";
+  if (!handle || RESERVED_LETTERBOXD_SEGMENTS.has(handle)) return "";
+  return /^[a-z0-9_-]{2,32}$/.test(handle) ? handle : "";
 }
 
 function sharePercent(base, span, current, total) {

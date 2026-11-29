@@ -117,8 +117,8 @@ chrome.runtime.onInstalled.addListener(() => {
   void markStaleScanInterrupted();
   void resendLastScan();
 });
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.status === "complete" && changeInfo.url?.startsWith(`${APP_ORIGIN}/`)) {
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" && tab?.url?.startsWith(APP_ORIGIN + "/")) {
     resendLastScan();
   }
 });
