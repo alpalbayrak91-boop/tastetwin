@@ -1,5 +1,5 @@
 const STALE_MS = 90 * 1000;
-const RUNNING_STATES = ["starting", "social", "social-complete", "network", "network-complete", "retry"];
+const RUNNING_STATES = ["starting", "social", "social-complete", "network", "network-complete", "ratings", "retry"];
 
 const statusBox = document.querySelector("#status");
 const panel = document.querySelector("#progress-panel");
@@ -141,6 +141,9 @@ function describePhase(status) {
   if (status.phase === "following" || status.phase === "followers") {
     return status.total ? `${status.current}/${status.total} kisi` : `${status.current ?? 0} kisi`;
   }
+  if (status.phase === "ratings") {
+    return status.total ? `Puan: ${status.current}/${status.total} uye` : `Puan: ${status.current ?? 0} uye`;
+  }
   if (status.phase === "retry") return "Hiz sinirinda bekleniyor";
   return "";
 }
@@ -204,9 +207,6 @@ function renderLastScan(scan) {
   lastScanBox.replaceChildren(titleEl, metaEl, countsEl);
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character]);
-}
 
 async function cancel() {
   await chrome.storage.local.set({ scanControl: { cancelRequestedAt: new Date().toISOString(), source: "popup" } });

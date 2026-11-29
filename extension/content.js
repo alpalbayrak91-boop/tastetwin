@@ -611,20 +611,27 @@ function parseMembers(documentPage) {
 }
 
 const RESERVED_LETTERBOXD_SEGMENTS = new Set([
-  "about", "activity", "actor", "actors", "ajax", "apps", "browse", "cast",
-  "cinematography", "composer", "countries", "crew", "director", "directors",
-  "edit", "editor", "film", "films", "genre", "genres", "help", "invitations",
-  "journal", "legal", "list", "lists", "login", "logout", "member", "members",
-  "messages", "news", "notifications", "patron", "people", "pro", "producer",
-  "producers", "review", "reviews", "search", "settings", "sign-in", "signin",
-  "signup", "studio", "studios", "tag", "tags", "user", "welcome", "writer",
-  "writers", "year", "years"
+  "about", "activity", "actor", "actors", "ajax", "api", "apps", "browse", "cast",
+  "cinematography", "composer", "contact", "countries", "create-account", "crew",
+  "diary", "director", "directors", "edit", "editor", "export", "faq", "feedback",
+  "film", "films", "followers", "following", "genre", "genres", "gift", "help",
+  "import", "invitations", "journal", "legal", "likes", "list", "lists", "login",
+  "logout", "member", "members", "messages", "network", "news", "notifications",
+  "patron", "people", "podcast", "press", "privacy", "pro", "producer", "producers",
+  "review", "reviews", "rss", "s", "search", "security", "settings", "sign-in",
+  "signin", "signup", "sitemap", "status", "studio", "studios", "support", "tag",
+  "tags", "terms", "user", "watchlist", "welcome", "writer", "writers", "year", "years"
 ]);
 
+const ALLOWED_PROFILE_SUBROUTES = new Set(["following", "followers", "films"]);
+
 function currentHandle() {
-  const handle = location.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
+  const segments = location.pathname.split("/").filter(Boolean);
+  const handle = segments[0]?.toLowerCase();
   if (!handle || RESERVED_LETTERBOXD_SEGMENTS.has(handle)) return "";
-  return /^[a-z0-9_-]{2,32}$/.test(handle) ? handle : "";
+  if (!/^[a-z0-9_-]{2,32}$/.test(handle)) return "";
+  if (segments.length > 1 && !ALLOWED_PROFILE_SUBROUTES.has(segments[1].toLowerCase())) return "";
+  return handle;
 }
 
 function sharePercent(base, span, current, total) {

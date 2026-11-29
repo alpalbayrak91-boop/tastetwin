@@ -37,7 +37,7 @@ https://github.com/alpalbayrak91-boop/tastetwin
 
 https://github.com/alpalbayrak91-boop/tastetwin/issues
 
-## v0.6.3 Guncellemesi
+## v0.6.4 Guncellemesi
 
 - Kullanici istegiyle uyelerin halka acik film puanlarini (`/<username>/films/*`) okuyarak yerel TasteTwin zevk eslestirmesine aktarir.
 - Yerel TasteTwin uygulamasindan acilan profil sayfalarinda bekleyen tarama veya takip dugmesi vurgulama kilavuzunu yalnizca gecerli profil yollarinda calistirir.
