@@ -2,20 +2,19 @@ const APP_ORIGIN = "http://127.0.0.1:5173";
 const PROGRESS_POST_INTERVAL_MS = 1500;
 
 let lastProgressPostAt = 0;
-let pendingProgressTimer;
 let pendingProgressPayload;
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "scanProgress") {
     const status = { ...message.payload, updatedAt: message.payload?.updatedAt ?? new Date().toISOString() };
-    chrome.storage.local.set({ scanStatus: status });
+    chrome.storage.local.set({ scanStatus: status }).catch(() => {});
     queueProgressPost(status);
     return;
   }
 
   if (message?.type === "scanInterrupted") {
     const status = { ...message.payload, updatedAt: message.payload?.updatedAt ?? new Date().toISOString() };
-    chrome.storage.local.set({ scanStatus: status });
+    chrome.storage.local.set({ scanStatus: status }).catch(() => {});
     void postProgress(status);
     return;
   }
@@ -119,7 +118,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete" && tab?.url?.startsWith(APP_ORIGIN + "/")) {
-    resendLastScan();
+    void resendLastScan().catch(() => {});
   }
 });
 
@@ -164,18 +163,15 @@ function summarizeCheckpoint(checkpoint) {
   };
 }
 
+const TERMINAL_PROGRESS_STATES = new Set(["complete", "error", "cancelled", "interrupted"]);
+
 function queueProgressPost(status) {
   pendingProgressPayload = status;
   const elapsed = Date.now() - lastProgressPostAt;
-  if (elapsed >= PROGRESS_POST_INTERVAL_MS) {
+  const isTerminal = TERMINAL_PROGRESS_STATES.has(status?.state);
+  if (isTerminal || elapsed >= PROGRESS_POST_INTERVAL_MS) {
     void flushProgress();
-    return;
   }
-  if (pendingProgressTimer) return;
-  pendingProgressTimer = setTimeout(() => {
-    pendingProgressTimer = undefined;
-    void flushProgress();
-  }, PROGRESS_POST_INTERVAL_MS - elapsed);
 }
 
 async function flushProgress() {

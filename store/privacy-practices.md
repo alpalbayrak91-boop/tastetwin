@@ -9,7 +9,7 @@ User-initiated scanning of the current member's visible Letterboxd following/fol
 - `activeTab`: Sends the explicit scan or cancel command from the popup to the active Letterboxd profile tab when the user clicks a button.
 - `storage`: Stores only the last scan result (`lastScan`), scan history summary, cancel flag, and live progress (`scanStatus`) in `chrome.storage.local` so popup sessions and local app reloads can resume seamlessly.
 - `https://letterboxd.com/*`: Reads following/follower pages and public film ratings grid pages (`/<username>/films/*`) for user-requested social graph and taste-matching scans, and highlights native follow/unfollow controls when requested from the local app.
-- `http://127.0.0.1:5173/*`: Communicates exclusively with the local TasteTwin desktop server on the same computer via `/api/letterboxd/bridge`, `/api/extension/progress`, `/api/extension/checkpoint`, `/api/extension/claim-scan`, `/api/extension/claim-manage`, `/api/letterboxd/relationship-event`, and `/api/letterboxd/member-films`, including cached scan resend when a `http://127.0.0.1:5173/` tab finishes loading (`chrome.tabs.onUpdated`).
+- `http://127.0.0.1:5173/*`: Communicates exclusively with the local TasteTwin desktop server on the same computer via `/api/letterboxd/bridge`, `/api/extension/progress`, `/api/extension/checkpoint`, `/api/extension/claim-scan`, `/api/extension/claim-manage`, `/api/letterboxd/relationship-event`, and `/api/extension/film-ratings`, including cached scan resend when a `http://127.0.0.1:5173/` tab finishes loading (`chrome.tabs.onUpdated`).
 
 ## Data disclosures
 

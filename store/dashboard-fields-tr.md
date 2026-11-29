@@ -14,7 +14,7 @@ Kullanici acilir penceredeki `Takip + baglantili agi tara`, `Kaldigi yerden deva
 
 ## Ana makine izni gerekcesi
 
-`https://letterboxd.com/*` izni, kullanicinin veya yerel uygulamanin baslattigi takip/takipci sayfalarini ve uyelerin halka acik film puanlari sayfalarini (`/<username>/films/*`) okumak ve profil sayfasindaki yerel takip dugmesini vurgulamak icin kullanilir. `http://127.0.0.1:5173/*` izni, tarama sonuclarini, ilerleme/kontrol noktalarini ve bekleyen yerel uygulama isteklerini (`claim-scan`, `claim-manage`, `relationship-event`, `member-films`) yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarmak ve `http://127.0.0.1:5173/` sekmesi yuklendiginde (`chrome.tabs.onUpdated`) onbellekteki son taramayi esitlemek icin kullanilir.
+`https://letterboxd.com/*` izni, kullanicinin veya yerel uygulamanin baslattigi takip/takipci sayfalarini ve uyelerin halka acik film puanlari sayfalarini (`/<username>/films/*`) okumak ve profil sayfasindaki yerel takip dugmesini vurgulamak icin kullanilir. `http://127.0.0.1:5173/*` izni, tarama sonuclarini, ilerleme/kontrol noktalarini ve bekleyen yerel uygulama isteklerini (`claim-scan`, `claim-manage`, `relationship-event`, `film-ratings`) yalnizca ayni bilgisayardaki TasteTwin uygulamasina aktarmak ve `http://127.0.0.1:5173/` sekmesi yuklendiginde (`chrome.tabs.onUpdated`) onbellekteki son taramayi esitlemek icin kullanilir.
 
 ## storage gerekcesi
 
@@ -22,7 +22,7 @@ Son basarili taramanin kullanici adi, tarihi, takip/takipci sayilari, tarama gec
 
 ## Uzak kod kullanimi
 
-Uzaktan kod calistirilmaz. Tum JavaScript ve CSS dosyalari uzanti paketinin icindedir (`script-src 'self'; object-src 'self'; style-src 'self'`). Ag istekleri yalnizca Letterboxd sayfalarini okumak ve JSON sonucunu yerel TasteTwin uygulamasina (`http://127.0.0.1:5173`) aktarmak icindir.
+Uzaktan kod calistirilmaz. Tum JavaScript ve CSS dosyalari uzanti paketinin icindedir (`default-src 'self'; script-src 'self'; object-src 'self'; style-src 'self'; connect-src 'self' http://127.0.0.1:5173; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`). Ag istekleri yalnizca Letterboxd sayfalarini okumak ve JSON sonucunu yerel TasteTwin uygulamasina (`http://127.0.0.1:5173`) aktarmak icindir.
 
 ## Veri kullanimi
 
