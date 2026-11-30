@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Unit & Adversarial Regression Suite for tastetwin_cws_v064_packager.py (CWS-D01..CWS-D18)."""
+"""Unit & Adversarial Regression Suite for tastetwin_cws_v064_packager.py (CWS-D01..CWS-D18 + Store Asset 24-bit RGB Gate)."""
 
 from __future__ import annotations
 
 import hashlib
 import importlib.util
 import json
+import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
+from typing import Dict, List, Tuple
 
 
 def _load_packager_module():
@@ -32,6 +35,60 @@ def _load_packager_module():
 
 
 pkg = _load_packager_module()
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+STORE_ASSET_SPECS: Dict[str, Tuple[int, int, int, bool]] = {
+    "promo-small-440x280.png": (440, 280, 2, False),
+    "screenshot-extension-1280x800.png": (1280, 800, 2, False),
+    "screenshot-social-1280x800.png": (1280, 800, 2, False),
+    "store-icon-128.png": (128, 128, 6, True),
+}
+
+
+def validate_png_store_asset_bytes(raw: bytes, expected_w: int, expected_h: int, expected_color_type: int, allow_trns: bool) -> List[str]:
+    errors: List[str] = []
+    if len(raw) < 33 or not raw.startswith(PNG_SIGNATURE):
+        return ["Invalid PNG signature or truncated file"]
+    pos = 8
+    saw_ihdr = False
+    saw_idat = False
+    saw_iend = False
+    while pos + 8 <= len(raw):
+        length, ctype = struct.unpack(">I4s", raw[pos : pos + 8])
+        pos += 8
+        if pos + length + 4 > len(raw):
+            errors.append(f"Truncated PNG chunk {ctype!r}")
+            break
+        cdata = raw[pos : pos + length]
+        crc_expected = struct.unpack(">I", raw[pos + length : pos + length + 4])[0]
+        crc_actual = zlib.crc32(ctype + cdata) & 0xFFFFFFFF
+        if crc_expected != crc_actual:
+            errors.append(f"CRC32 mismatch in chunk {ctype.decode('ascii', errors='replace')}")
+        pos += length + 4
+        if ctype == b"IHDR":
+            saw_ihdr = True
+            if length != 13:
+                errors.append(f"Invalid IHDR length {length}")
+            else:
+                w, h, bit_depth, color_type, comp, filt, interlace = struct.unpack(">IIBBBBB", cdata)
+                if (w, h) != (expected_w, expected_h):
+                    errors.append(f"Dimension mismatch: got {w}x{h}, expected {expected_w}x{expected_h}")
+                if bit_depth != 8:
+                    errors.append(f"Bit depth mismatch: got {bit_depth}, expected 8")
+                if color_type != expected_color_type:
+                    errors.append(f"Color type mismatch: got {color_type}, expected {expected_color_type} (24-bit RGB requires color_type=2)")
+                if (comp, filt) != (0, 0) or interlace not in (0, 1):
+                    errors.append("Invalid PNG compression/filter/interlace header fields")
+        elif ctype == b"tRNS" and not allow_trns:
+            errors.append("Disallowed tRNS transparency chunk in 24-bit RGB store screenshot/promo tile")
+        elif ctype == b"IDAT":
+            saw_idat = True
+        elif ctype == b"IEND":
+            saw_iend = True
+            break
+    if not (saw_ihdr and saw_idat and saw_iend):
+        errors.append("Missing required IHDR/IDAT/IEND chunk structure")
+    return errors
 
 
 class TasteTwinCwsV064PackagerTests(unittest.TestCase):
@@ -147,6 +204,35 @@ class TasteTwinCwsV064PackagerTests(unittest.TestCase):
                 built_bytes,
                 (live_repo / "public" / "tastetwin-extension.zip").read_bytes(),
             )
+
+    def test_07_live_store_assets_cws_24bit_rgb_ihdr_and_dimensions(self) -> None:
+        here = Path(__file__).resolve().parent
+        live_candidates = [
+            here.parent,
+            here.parent / "github" / "tastetwin",
+        ]
+        store_dir = None
+        for cand in live_candidates:
+            if (cand / "store" / "assets" / "promo-small-440x280.png").is_file():
+                store_dir = cand / "store" / "assets"
+                break
+        if store_dir is None:
+            return
+
+        for fname, (exp_w, exp_h, exp_ct, allow_trns) in STORE_ASSET_SPECS.items():
+            fpath = store_dir / fname
+            self.assertTrue(fpath.is_file(), f"Missing store asset: {fpath}")
+            raw = fpath.read_bytes()
+            errs = validate_png_store_asset_bytes(raw, exp_w, exp_h, exp_ct, allow_trns)
+            self.assertEqual(errs, [], f"Store asset {fname} failed CWS PNG spec: {errs}")
+
+        # Adversarial regression: mutating color_type=2 -> 6 (RGBA) on promo tile must be rejected
+        promo_raw = (store_dir / "promo-small-440x280.png").read_bytes()
+        ihdr_payload = promo_raw[16:25] + b"\x06" + promo_raw[26:29]
+        bad_crc = struct.pack(">I", zlib.crc32(b"IHDR" + ihdr_payload) & 0xFFFFFFFF)
+        rgba_promo = promo_raw[:16] + ihdr_payload + bad_crc + promo_raw[33:]
+        adv_errs = validate_png_store_asset_bytes(rgba_promo, 440, 280, 2, False)
+        self.assertTrue(any("color_type=2" in e for e in adv_errs))
 
 
 if __name__ == "__main__":
