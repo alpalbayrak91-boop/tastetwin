@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use TasteTwin in your research or projects, please cite it using this metadata."
+title: "TasteTwin: Local-First Letterboxd Social Graph and Movie Taste Matching App"
+type: software
+authors:
+  - family-names: "Albayrak"
+    given-names: "Alp"
+    affiliation: "Independent researcher, Istanbul, Türkiye"
+    orcid: "https://orcid.org/0009-0008-9737-4477"
+version: "0.6.4"
+date-released: "2026-11-29"
+license: "MIT"
+repository-code: "https://github.com/alpalbayrak91-boop/tastetwin"
+keywords:
+  - letterboxd
+  - social-graph
+  - movie-recommendations
+  - local-first
+  - taste-matching
