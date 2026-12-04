@@ -1,0 +1,78 @@
+{
+  "version": "v1.0.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Alp Albayrak",
+    "email": "alpalbayrak91@gmail.com",
+    "phone": "",
+    "description": "Independent open-source software engineer maintaining TasteTwin, ProofGate, Drift-Watch, and WheelCap.",
+    "webpageUrl": {
+      "url": "https://github.com/alpalbayrak91-boop",
+      "wellKnown": ""
+    }
+  },
+  "projects": [
+    {
+      "guid": "tastetwin",
+      "name": "TasteTwin",
+      "description": "Local-first Letterboxd social graph and movie taste matching desktop app and Manifest V3 browser extension (v0.6.4, MIT license).",
+      "webpageUrl": {
+        "url": "https://github.com/alpalbayrak91-boop/tastetwin",
+        "wellKnown": ""
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/alpalbayrak91-boop/tastetwin",
+        "wellKnown": ""
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "local-first",
+        "privacy",
+        "cinema",
+        "graph-analysis",
+        "browser-extension",
+        "electron",
+        "typescript"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "direct-bank-usd",
+        "type": "bank",
+        "address": "Contact alpalbayrak91@gmail.com for USD SWIFT/wire details",
+        "description": "Direct USD bank transfer in maintainer name."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "tastetwin-core-5k",
+        "status": "active",
+        "name": "TasteTwin Local-First Maintenance",
+        "description": "Annual maintenance of the local-first TasteTwin desktop app, Manifest V3 extension, and automated test suite.",
+        "amount": 5000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": [
+          "direct-bank-usd"
+        ]
+      },
+      {
+        "guid": "community-support-usd",
+        "status": "active",
+        "name": "Open Community Support",
+        "description": "One-time USD support toward open-source maintenance and CI infrastructure.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "direct-bank-usd"
+        ]
+      }
+    ]
+  }
+}
