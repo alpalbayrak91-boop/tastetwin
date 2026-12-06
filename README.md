@@ -2,6 +2,14 @@
 
 TasteTwin is a local-first Letterboxd social graph and movie taste matching app.
 
+## Quick Links & Downloads (`v0.6.4`)
+
+- **Live Browser Demo (Group Watch-Night Nash):** https://alpalbayrak91-boop.github.io/alplab-vitrin/vitrin/tastetwin/
+- **Latest Release (`v0.6.4`):** https://github.com/alpalbayrak91-boop/tastetwin/releases/tag/v0.6.4
+  - Extension ZIP: [tastetwin-v0.6.5-cws24-optperm.zip](https://github.com/alpalbayrak91-boop/tastetwin/releases/download/v0.6.4/tastetwin-v0.6.5-cws24-optperm.zip)
+  - Checksums: [TT_SHA256SUMS.txt](https://github.com/alpalbayrak91-boop/tastetwin/releases/download/v0.6.4/TT_SHA256SUMS.txt)
+- **Feedback & Bug Reports:** https://github.com/alpalbayrak91-boop/tastetwin/issues/new?title=%5BTasteTwin%5D+Feedback
+
 ## What it does
 
 - **Refresh all data in one click:** your recent films, the social and two-hop network scan, every member's film activity, TMDB metadata and the cloud backup run in order, with a live step list that explains each step.
