@@ -13,3 +13,6 @@ out/
 .codex-artifacts/
 desktop/server.mjs
 public/brand/tastetwin-icon-source.png
+__pycache__/
+*.py[cod]
+.surumler/
