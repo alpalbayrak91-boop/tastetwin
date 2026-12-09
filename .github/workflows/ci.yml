@@ -16,5 +16,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: python3 -O -W error -m unittest discover -s tests -p "test_*.py"
       - run: npx playwright install chromium --only-shell --with-deps
       - run: npm run test:browser
