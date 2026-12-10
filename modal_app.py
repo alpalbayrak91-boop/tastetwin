@@ -1,21 +1,23 @@
-"""TasteTwin Serverless API (Modal + FastAPI + Deepgram Nova-2 + Lock-80 + Aitchison CLR + Simplex-Blend).
+"""TasteTwin Serverless API v1.5.0 (Modal + FastAPI + Deepgram Nova-2 + Lock-80 + Aitchison CLR + Simplex-Blend + L-Opt Cold-Start + Group-Nash Menu).
 
 Closes:
   1. BLG-67E03B57 & CE-TT1 Order-2 Vendi Score HHI & 5x2 multi-cluster near-clone
      detection via Hadamard-squared cosine Gram kernel VS_2(p, K) = 1 / (p^T (K o K) p)
-     plus unit-sphere nearest-neighbor chord telemetry.
+     plus unit-sphere nearest-neighbor chord & antipodal collinearity telemetry (CE-MOD-06).
   2. IS-AWEBGEM-7ED1C5 Modal serverless ASGI deployment + Deepgram Nova-2 voice-to-taste
      endpoint (/api/v1/voice/deepgram-transcribe) with integer micro-USD Lock-80 credit shield
-     (5 * post_rem_uusd >= ini_uusd, HTTP 429 fail-closed, 0.0000 USD cash outflow).
+     (5 * post_rem_uusd >= ini_uusd, HTTP 429 fail-closed, 0.0000 USD cash outflow) and
+     bounded audio_base64 / strict language guards (CE-MOD-07).
   3. TT-MOD-01 & TT-MOD-02 exact RFC 8785 Section 3.2.2.3 ECMAScript Number::toString
-     canonicalization and lone UTF-16 surrogate rejection for cross-language JCS + RFC 6962
-     2-leaf Merkle receipts (TTMOD1-* / TTCLR1-*), matching TypeScript canonicalizeJsonRfc8785.
-  4. IS-GUNDEM-08 (MT-K9-03) Aitchison Centered Log-Ratio (CLR) compositional simplex matcher
-     (/api/v1/taste/aitchison-clr-match) eliminating simplex closure and volume-scaling bias.
+     canonicalization and lone UTF-16 surrogate / Unicode Cc-Cf-Zl-Zp Sybil-ID rejection
+     (CE-MOD-05) for cross-language JCS + RFC 6962 2-leaf Merkle receipts (TTMOD1-* / TTCLR1-*).
+  4. IS-GUNDEM-08 (MT-K9-03 / MT-K9-DEC09-05) Aitchison Centered Log-Ratio (CLR) compositional
+     simplex matcher (/api/v1/taste/aitchison-clr-match).
   5. BLG-F9AC31A3 / FLEX-202612081955-B3D50B self-contained Simplex-Blend Vendi optimizer
-     endpoint (/api/v1/taste/simplex-blend) plus TT-MOD-03 (_unit_normalize max_abs scaling
-     eliminating 1e200 OverflowError and 1e-120 false ZERO_NORM_VECTOR) and TT-MOD-04
-     (aitchison_clr_transform max_val pre-scaling eliminating 1e308 sum-overflow zero-collapse).
+     endpoint (/api/v1/taste/simplex-blend) plus TT-MOD-03 & TT-MOD-04 scaling guards.
+  6. SAAT-dorg5525-202612091435 & SAAT-dorg5525-202612092150 self-contained L-Optimal Cold-Start
+     endpoint (/api/v1/taste/lopt-coldstart) and IS-GUNDEM-08 (MT-K9-DEC09-01) Multi-Guest
+     EU-14 Allergen-Safe Group-Nash Menu Bargaining endpoint (/api/v1/taste/group-nash-menu).
 Enforces strict KURAL-3 zero ASCII-0x24 USD-only policy and zero ast.Assert.
 """
 
@@ -23,15 +25,38 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib.util
 import json
 import math
 import os
+import pathlib
 import re
+import sys
+from typing import Any, Mapping, Sequence
+import unicodedata
 import urllib.error
 import urllib.request
-from typing import Any, Mapping, Sequence
 
-from tastetwin_simplex_blend import optimize_simplex_blend
+_REPO_ROOT = pathlib.Path(__file__).resolve().parent
+
+
+def _load_sibling_module(mod_name: str) -> Any:
+    existing = sys.modules.get(mod_name)
+    if existing is not None:
+        return existing
+    mod_path = _REPO_ROOT / f"{mod_name}.py"
+    spec = importlib.util.spec_from_file_location(mod_name, mod_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"SIBLING_MODULE_NOT_FOUND:{mod_name}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+optimize_simplex_blend = _load_sibling_module("tastetwin_simplex_blend").optimize_simplex_blend
+select_l_optimal_cold_start = _load_sibling_module("tastetwin_lopt_coldstart").select_l_optimal_cold_start
+optimize_group_nash_menu = _load_sibling_module("tastetwin_group_nash_menu").optimize_group_nash_menu
 
 try:
     from fastapi import FastAPI, HTTPException
@@ -74,12 +99,18 @@ except ImportError:  # pragma: no cover - local CI without modal SDK installed
     modal = None
 
 _FORBIDDEN_CURRENCY_CP: int = 0x24
+_FORBIDDEN_ID_CATEGORIES: frozenset[str] = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
+_FORBIDDEN_TEXT_CATEGORIES: frozenset[str] = frozenset({"Cf", "Cs", "Zl", "Zp"})
+_ALLOWED_LANGUAGES: frozenset[str] = frozenset({"en", "tr"})
+MAX_AUDIO_BASE64_CHARS: int = 16 * 1024 * 1024
+MAX_TRANSCRIPT_CHARS: int = 65_536
 UUSD: int = 1_000_000
 DEFAULT_INITIAL_CREDIT_UUSD: int = 200 * UUSD
 LOCK80_THRESHOLD_BPS: int = 8000
 DEEPGRAM_NOVA2_UUSD_PER_MIN: int = 4_300
 MODAL_CPU_UUSD_PER_SEC: int = 18
 NEAR_CLONE_CHORD_THRESHOLD: float = 0.01 * math.sqrt(2.0)
+ANTIPODAL_COSINE_THRESHOLD: float = -0.9999
 RECEIPT_PREFIX: str = "TTMOD1-"
 CLR_RECEIPT_PREFIX: str = "TTCLR1-"
 FORMAT_TAG: str = "TASTETWIN-MODAL-DEEPGRAM-LOCK80-V1"
@@ -124,7 +155,7 @@ _AXIS_LEXICON: dict[str, frozenset[str]] = {
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}\Z")
 
-web_app = FastAPI(title="TasteTwin Serverless API", version="1.3.0")
+web_app = FastAPI(title="TasteTwin Serverless API", version="1.5.0")
 
 
 class MatchRequest(BaseModel):
@@ -153,6 +184,36 @@ class SimplexBlendRequest(BaseModel):
     max_iter: int = 300
 
 
+class LOptColdStartRequest(BaseModel):
+    catalog: list[dict[str, Any]]
+    k: int = Field(default=3, ge=1, le=50)
+    lam: float = Field(default=0.05, gt=0.0)
+    exclude_allergens: list[str] | None = None
+    strict_allergens: bool = True
+    required_tags: list[str] | None = None
+    initial_ids: list[str] | None = None
+    suboptimality_ratio_threshold: float = 1.01
+    exact_audit_limit: int = 5000
+
+
+class GroupNashMenuRequest(BaseModel):
+    guests: list[dict[str, Any]]
+    catalog: list[dict[str, Any]]
+    max_total_budget_usd: str | float | int
+    min_items: int = Field(default=1, ge=1, le=20)
+    max_items: int = Field(default=3, ge=1, le=20)
+    diversity_lambda: str | float = "0.35"
+    affinity_mode: str = "cosine"
+    exclude_allergens: list[str] | None = None
+    exclude_tags: list[str] | None = None
+    required_tags: list[str] | None = None
+    strict_allergens: bool = True
+    max_item_price_usd: str | float | int | None = None
+    dispersion_tau: float = 0.25
+    min_damped_vs2: float | None = None
+    exact_audit_max_pool: int = 14
+
+
 class VoiceTranscribeMatchRequest(BaseModel):
     audio_duration_ms: int = Field(ge=1, le=3_600_000)
     compute_ms: int = Field(default=250, ge=1, le=300_000)
@@ -172,13 +233,27 @@ def _has_forbidden_cp(text: str) -> bool:
     return any(ord(ch) == _FORBIDDEN_CURRENCY_CP for ch in text)
 
 
-def _assert_valid_unicode_text(text: str, label: str) -> None:
+def _assert_valid_unicode_text(text: str, label: str, *, allow_whitespace_controls: bool = True) -> None:
     for ch in text:
         cp = ord(ch)
         if cp == _FORBIDDEN_CURRENCY_CP:
             raise ValueError(f"FORBIDDEN_CURRENCY_CP_IN_{label}")
         if 0xD800 <= cp <= 0xDFFF:
             raise ValueError(f"RFC8785_LONE_SURROGATE_IN_{label}")
+        cat = unicodedata.category(ch)
+        if cat in _FORBIDDEN_TEXT_CATEGORIES:
+            raise ValueError(f"FORBIDDEN_FORMAT_OR_SEPARATOR_IN_{label}")
+        if cat == "Cc":
+            if not (allow_whitespace_controls and ch in ("\t", "\n", "\r")):
+                raise ValueError(f"FORBIDDEN_CONTROL_CHAR_IN_{label}")
+
+
+def _canonical_sybil_id_key(identifier: str) -> str:
+    nfkc = unicodedata.normalize("NFKC", identifier)
+    cleaned = "".join(
+        ch for ch in nfkc if unicodedata.category(ch) not in _FORBIDDEN_ID_CATEGORIES
+    )
+    return cleaned.strip()
 
 
 def _require_strict_int(val: Any, field: str) -> int:
@@ -284,7 +359,7 @@ def _jcs_serialize(val: Any) -> str:
     if isinstance(val, (int, float)):
         return format_rfc8785_es6_number(val)
     if isinstance(val, str):
-        _assert_valid_unicode_text(val, "JCS")
+        _assert_valid_unicode_text(val, "JCS", allow_whitespace_controls=True)
         return json.dumps(val, ensure_ascii=False, allow_nan=False)
     if isinstance(val, (list, tuple)):
         return "[" + ",".join(_jcs_serialize(x) for x in val) + "]"
@@ -293,7 +368,7 @@ def _jcs_serialize(val: Any) -> str:
         for k, v in val.items():
             if not isinstance(k, str):
                 raise ValueError("RFC8785_KEY_MUST_BE_STR")
-            _assert_valid_unicode_text(k, "KEY")
+            _assert_valid_unicode_text(k, "KEY", allow_whitespace_controls=False)
             items.append((k, v))
         items.sort(key=lambda kv: _utf16be_sort_key(kv[0]))
         return "{" + ",".join(f"{json.dumps(k, ensure_ascii=False)}:{_jcs_serialize(v)}" for k, v in items) + "}"
@@ -370,7 +445,9 @@ def compute_lock80_metering(
 def extract_taste_vector_from_transcript(transcript: str) -> tuple[float, ...]:
     if not isinstance(transcript, str):
         raise ValueError("TRANSCRIPT_MUST_BE_STR")
-    _assert_valid_unicode_text(transcript, "TRANSCRIPT")
+    if len(transcript) > MAX_TRANSCRIPT_CHARS:
+        raise ValueError("TRANSCRIPT_EXCEEDS_MAX_LENGTH")
+    _assert_valid_unicode_text(transcript, "TRANSCRIPT", allow_whitespace_controls=True)
     cleaned = transcript.strip()
     if not cleaned:
         raise ValueError("EMPTY_TRANSCRIPT")
@@ -396,8 +473,9 @@ def _transcribe_via_deepgram_live(audio_bytes: bytes, language: str) -> str:
     api_key = os.environ.get("DEEPGRAM_API_KEY", "").strip()
     if not api_key:
         raise ValueError("DEEPGRAM_API_KEY_NOT_CONFIGURED")
-    safe_lang = "tr" if language == "tr" else "en"
-    url = f"https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&language={safe_lang}"
+    if language not in _ALLOWED_LANGUAGES:
+        raise ValueError("UNSUPPORTED_LANGUAGE")
+    url = f"https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&language={language}"
     req = urllib.request.Request(
         url,
         data=audio_bytes,
@@ -405,7 +483,7 @@ def _transcribe_via_deepgram_live(audio_bytes: bytes, language: str) -> str:
         headers={
             "Authorization": f"Token {api_key}",
             "Content-Type": "audio/wav",
-            "User-Agent": "TasteTwin-Modal-Serverless/1.3",
+            "User-Agent": "TasteTwin-Modal-Serverless/1.5",
         },
     )
     try:
@@ -428,10 +506,12 @@ def compute_vendi_score_payload(
     vectors: Sequence[Sequence[Any]] | None = None,
     transcript_excerpt: str = "",
 ) -> dict[str, Any]:
-    """Evaluate Order-2 Vendi Score with flavor-vector Gram kernel and near-clone chord audit."""
+    """Evaluate Order-2 Vendi Score with flavor-vector Gram kernel and near-clone vs antipodal audit."""
     if not isinstance(transcript_excerpt, str):
         raise ValueError("TRANSCRIPT_EXCERPT_MUST_BE_STR")
-    _assert_valid_unicode_text(transcript_excerpt, "TRANSCRIPT")
+    if len(transcript_excerpt) > MAX_TRANSCRIPT_CHARS:
+        raise ValueError("TRANSCRIPT_EXCERPT_EXCEEDS_MAX_LENGTH")
+    _assert_valid_unicode_text(transcript_excerpt, "TRANSCRIPT", allow_whitespace_controls=True)
     if not isinstance(weights, Sequence) or isinstance(weights, (str, bytes)) or len(weights) == 0:
         raise ValueError("WEIGHTS_MUST_BE_NONEMPTY_LIST")
 
@@ -457,6 +537,8 @@ def compute_vendi_score_payload(
             "clone_collapse_detected": False,
             "near_clone_detected": False,
             "near_clone_pair_count": 0,
+            "antipodal_pair_count": 0,
+            "collinear_antipodal_only": False,
             "min_nn_chord_distance": 0.0,
             "warning": "NO_VECTORS_SUPPLIED_ASSUMES_ORTHOGONAL_KERNEL_USE_VECTORS_FOR_TRUE_VS2",
             "currency": "USD",
@@ -475,6 +557,7 @@ def compute_vendi_score_payload(
     unif_w = 1.0 / k
     min_chord = math.inf if k >= 2 else 0.0
     near_clone_pairs = 0
+    antipodal_pairs = 0
 
     for i in range(k):
         vi = unit_vecs[i]
@@ -495,11 +578,16 @@ def compute_vendi_score_payload(
                 min_chord = chord
             if chord < NEAR_CLONE_CHORD_THRESHOLD:
                 near_clone_pairs += 1
+            if dot <= ANTIPODAL_COSINE_THRESHOLD:
+                antipodal_pairs += 1
 
     vs2 = 1.0 / quad_p
     uniform_vs2 = 1.0 / quad_unif
     clone_mirage_gap = max(0.0, hhi_inverse - vs2)
     clone_collapse_detected = clone_mirage_gap > 1e-3
+    collinear_antipodal_only = bool(
+        clone_collapse_detected and near_clone_pairs == 0 and antipodal_pairs > 0
+    )
 
     return {
         "vs2": round(vs2, 6),
@@ -510,6 +598,8 @@ def compute_vendi_score_payload(
         "clone_collapse_detected": clone_collapse_detected,
         "near_clone_detected": near_clone_pairs > 0,
         "near_clone_pair_count": near_clone_pairs,
+        "antipodal_pair_count": antipodal_pairs,
+        "collinear_antipodal_only": collinear_antipodal_only,
         "min_nn_chord_distance": round(min_chord if math.isfinite(min_chord) else 0.0, 9),
         "p_max": round(p_max, 6),
         "collapse_upper_bound": round(collapse_upper_bound, 6),
@@ -522,11 +612,7 @@ def aitchison_clr_transform(
     composition: Sequence[Any],
     pseudo_count: float = 1e-6,
 ) -> tuple[float, ...]:
-    """Scale-invariant Aitchison Centered Log-Ratio (CLR) map from simplex R_+^d to zero-sum hyperplane.
-
-    Pre-scales by max_val before simplex closure (TT-MOD-04) so extreme compositions
-    such as [1e308, 2e308, 4e308] never overflow sum() to +inf and collapse to zero.
-    """
+    """Scale-invariant Aitchison Centered Log-Ratio (CLR) map from simplex R_+^d to zero-sum hyperplane."""
     if not isinstance(composition, Sequence) or isinstance(composition, (str, bytes)) or len(composition) < 2:
         raise ValueError("COMPOSITION_MUST_HAVE_AT_LEAST_2_PARTS")
     eps = _require_finite_pos(pseudo_count, "pseudo_count")
@@ -587,14 +673,19 @@ def compute_aitchison_clr_match(
             raise ValueError("CANDIDATE_IDS_LENGTH_MISMATCH")
         clean_ids: list[str] = []
         seen_ids: set[str] = set()
+        seen_sybil_keys: set[str] = set()
         for idx, cid in enumerate(candidate_ids):
             if not isinstance(cid, str) or not cid.strip():
                 raise ValueError(f"INVALID_CANDIDATE_ID_AT_{idx}")
-            _assert_valid_unicode_text(cid, f"CANDIDATE_ID_{idx}")
+            _assert_valid_unicode_text(cid, f"CANDIDATE_ID_{idx}", allow_whitespace_controls=False)
             s_id = cid.strip()
-            if s_id in seen_ids:
-                raise ValueError(f"DUPLICATE_CANDIDATE_ID:{s_id}")
+            sybil_key = _canonical_sybil_id_key(s_id)
+            if not sybil_key:
+                raise ValueError(f"EMPTY_CANONICAL_CANDIDATE_ID_AT_{idx}")
+            if s_id in seen_ids or sybil_key in seen_sybil_keys:
+                raise ValueError(f"DUPLICATE_CANDIDATE_ID:{sybil_key}")
             seen_ids.add(s_id)
+            seen_sybil_keys.add(sybil_key)
             clean_ids.append(s_id)
     else:
         clean_ids = [f"cand_{i + 1:03d}" for i in range(n_cands)]
@@ -681,6 +772,9 @@ def compute_aitchison_clr_match(
 
 
 def process_voice_transcribe_match(req: VoiceTranscribeMatchRequest) -> dict[str, Any]:
+    if not isinstance(req.language, str) or req.language not in _ALLOWED_LANGUAGES:
+        raise ValueError("UNSUPPORTED_LANGUAGE")
+
     metering = compute_lock80_metering(
         audio_duration_ms=req.audio_duration_ms,
         compute_ms=req.compute_ms,
@@ -692,8 +786,10 @@ def process_voice_transcribe_match(req: VoiceTranscribeMatchRequest) -> dict[str
         raise PermissionError("LOCK80_CREDIT_SHIELD_ACTIVE")
 
     if req.live_deepgram:
-        if not req.audio_base64:
+        if not req.audio_base64 or not isinstance(req.audio_base64, str):
             raise ValueError("AUDIO_BASE64_REQUIRED_FOR_LIVE_DEEPGRAM")
+        if len(req.audio_base64) > MAX_AUDIO_BASE64_CHARS:
+            raise ValueError("AUDIO_BASE64_EXCEEDS_MAX_LENGTH")
         try:
             audio_bytes = base64.b64decode(req.audio_base64, validate=True)
         except Exception as exc:
@@ -704,8 +800,12 @@ def process_voice_transcribe_match(req: VoiceTranscribeMatchRequest) -> dict[str
         transcript = _transcribe_via_deepgram_live(audio_bytes, req.language)
         provider_mode = "deepgram_nova2_live"
     elif req.transcript_override is not None:
+        if not isinstance(req.transcript_override, str):
+            raise ValueError("TRANSCRIPT_MUST_BE_STR")
+        if len(req.transcript_override) > MAX_TRANSCRIPT_CHARS:
+            raise ValueError("TRANSCRIPT_EXCEEDS_MAX_LENGTH")
         transcript = req.transcript_override
-        _assert_valid_unicode_text(transcript, "TRANSCRIPT")
+        _assert_valid_unicode_text(transcript, "TRANSCRIPT", allow_whitespace_controls=True)
         audio_sha = (
             req.audio_sha256_hex.lower()
             if req.audio_sha256_hex and _HEX64_RE.match(req.audio_sha256_hex.lower())
@@ -782,6 +882,7 @@ async def healthz() -> dict[str, str]:
     return {
         "status": "ok",
         "service": "tastetwin-modal-deepgram-v1",
+        "version": "1.5.0",
         "modal_sdk_available": "true" if modal is not None else "false",
         "fastapi_available": "true" if _FASTAPI_AVAILABLE else "false",
         "currency": "USD",
@@ -850,6 +951,50 @@ async def simplex_blend_endpoint(req: SimplexBlendRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@web_app.post("/api/v1/taste/lopt-coldstart")
+async def lopt_coldstart_endpoint(req: LOptColdStartRequest) -> dict[str, Any]:
+    try:
+        return select_l_optimal_cold_start(
+            req.catalog,
+            k=req.k,
+            lam=req.lam,
+            exclude_allergens=req.exclude_allergens,
+            strict_allergens=req.strict_allergens,
+            required_tags=req.required_tags,
+            initial_ids=req.initial_ids,
+            suboptimality_ratio_threshold=req.suboptimality_ratio_threshold,
+            exact_audit_limit=req.exact_audit_limit,
+            include_receipt=True,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@web_app.post("/api/v1/taste/group-nash-menu")
+async def group_nash_menu_endpoint(req: GroupNashMenuRequest) -> dict[str, Any]:
+    try:
+        return optimize_group_nash_menu(
+            req.guests,
+            req.catalog,
+            req.max_total_budget_usd,
+            min_items=req.min_items,
+            max_items=req.max_items,
+            diversity_lambda=req.diversity_lambda,
+            affinity_mode=req.affinity_mode,
+            exclude_allergens=req.exclude_allergens,
+            exclude_tags=req.exclude_tags,
+            required_tags=req.required_tags,
+            strict_allergens=req.strict_allergens,
+            max_item_price_usd=req.max_item_price_usd,
+            dispersion_tau=req.dispersion_tau,
+            min_damped_vs2=req.min_damped_vs2,
+            exact_audit_max_pool=req.exact_audit_max_pool,
+            include_receipt=True,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @web_app.post("/api/v1/voice/deepgram-transcribe")
 async def voice_deepgram_transcribe(req: VoiceTranscribeMatchRequest) -> dict[str, Any]:
     try:
@@ -867,6 +1012,12 @@ if modal is not None:
         "uvicorn>=0.29.0",
         "pydantic>=2.6.0",
     )
+    if hasattr(image, "add_local_python_source"):
+        image = image.add_local_python_source(
+            "tastetwin_simplex_blend",
+            "tastetwin_lopt_coldstart",
+            "tastetwin_group_nash_menu",
+        )
 
     @app.function(image=image, cpu=1.0, memory=512, timeout=30)
     @modal.asgi_app()
